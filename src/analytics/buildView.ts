@@ -9,6 +9,30 @@ import type { Candle, Timeframe } from './types';
 
 const GAPS = ['SOPR, NUPL, liquidation heatmaps, ETF flows, options skew and global M2: no permitted free source, so not shown.'];
 
+export interface FearGreedReading {
+  value: number;
+  label: string;
+  asOf: number;
+  past: { label: string; value: number | null }[];
+}
+
+/** Null when missing or stale, so an old mood reading is never shown as today's. */
+export function fearGreedReading(feed: Context['fearGreed'], now: number): FearGreedReading | null {
+  if (!isFresh(feed, now)) return null;
+  const { value, label, history } = feed.data!;
+  const ago = (days: number) => history[history.length - 1 - days]?.v ?? null;
+  return {
+    value,
+    label,
+    asOf: feed.asOf!,
+    past: [
+      { label: 'Yesterday', value: ago(1) },
+      { label: '7 days ago', value: ago(7) },
+      { label: '30 days ago', value: ago(30) },
+    ],
+  };
+}
+
 /** Everything the screens and the phone reports show, so they cannot disagree. */
 export function buildView(input: {
   analyses: Analyses;
@@ -38,5 +62,5 @@ export function buildView(input: {
   ];
   const snap = snapshot(analyses, rev, st, price, now);
   const brief = briefing({ a: analyses, rev, st, zones, signals, comp, changes: whatChanged(input.previous, snap), gaps });
-  return { cycle, rev, zones, signals, comp, lenses: ls, stance: st, brief, snap, scenarios: scenarios(rev, zones, price) };
+  return { fearGreed: fearGreedReading(context.fearGreed, now), cycle, rev, zones, signals, comp, lenses: ls, stance: st, brief, snap, scenarios: scenarios(rev, zones, price) };
 }

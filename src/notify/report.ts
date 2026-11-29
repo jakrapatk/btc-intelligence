@@ -24,6 +24,7 @@ export function formatReport(v: ReturnType<typeof buildView>, a: Analyses, price
     `Stance: ${v.stance.name}. ${v.stance.action}`,
     `Daily trend: ${a['1d']?.trend ?? 'n/a'} · Reversal stage: ${v.rev?.stage ?? 'n/a'}/5`,
     `Evidence: ${v.comp.score ?? 'not enough data'} (coverage ${Math.round(v.comp.coverage * 100)}%)`,
+    v.fearGreed ? `Fear & Greed: ${v.fearGreed.value}/100 (${v.fearGreed.label})` : 'Fear & Greed: unavailable',
     s ? `Support: ${usd(s.low)}–${usd(s.high)}` : 'Support: none found',
     r ? `Resistance: ${usd(r.low)}–${usd(r.high)}` : 'Resistance: none found',
     v.rev?.invalidation ? `Thesis invalid below ${usd(v.rev.invalidation)} (daily close)` : '',

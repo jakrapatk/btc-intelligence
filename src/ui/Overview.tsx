@@ -2,6 +2,7 @@ import type { Analyses } from '../analytics/analyse';
 import { usd } from '../analytics/decision';
 import { lastValue } from '../analytics/indicators';
 import type { Zone } from '../analytics/levels';
+import FearGreed from './FearGreed';
 import { num, pct, tone } from './format';
 import type { View } from './view';
 
@@ -43,6 +44,7 @@ export default function Overview({ analyses, view, price }: { analyses: Analyses
             ))}
           </ul>
         </section>
+        <FearGreed reading={view.fearGreed} />
         <section className="card">
           <h2>Market state</h2>
           {lenses.map((l) => (

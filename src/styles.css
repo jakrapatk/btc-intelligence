@@ -43,3 +43,5 @@ a { color: #58a6ff; }
   nav button { font-size: 12px; padding: 10px 6px; }
   .chart { height: 520px; }
 }
+.gauge { position: relative; height: 12px; border-radius: 6px; margin: 14px 0 4px; background: linear-gradient(90deg, #f85149, #f7931a, #d29922, #8ac24a, #3fb950); }
+.gauge i { position: absolute; top: -5px; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px #0d1117; }
