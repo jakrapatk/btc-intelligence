@@ -37,4 +37,5 @@ jobs:
       - name: Send
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node .notify/notify.js "$MODE"

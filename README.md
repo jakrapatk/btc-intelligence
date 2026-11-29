@@ -91,3 +91,18 @@ Setup:
 3. Test: **Actions → Phone reports and alerts → Run workflow → test**.
 
 Limits: GitHub timers are often late and can be skipped, so this is an early warning and not a stop-loss. GitHub pauses timers after 60 days without repository activity. Anyone who learns the channel name can read and post to it, so keep it private. Messages contain market data only, using default settings. Some sources may be unavailable from GitHub's servers, so a report's evidence score can differ from the app's.
+
+## Analyst take and optional AI wording
+
+The Overview and each report start with a rule-based reading (`src/analytics/analystTake.ts`). No AI is needed.
+
+Optionally, Google Gemini's free tier can reword the verdict in **phone reports only** (the public website cannot hold a secret key). Price levels always come from the rules. The wording is rejected, and the rule text sent, if it adds numbers, forecasts or advice, or if Gemini fails. That check cannot catch every error.
+
+1. Create a key at https://aistudio.google.com/apikey.
+2. Save it as a repository secret. This prompts for the key without showing it:
+
+   ```bash
+   gh secret set GEMINI_API_KEY -R OWNER/REPO
+   ```
+
+To turn AI off again: `gh secret delete GEMINI_API_KEY -R OWNER/REPO`. Google says free-tier content may be used to improve its products; only market notes are sent, never holdings.

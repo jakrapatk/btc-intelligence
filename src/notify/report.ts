@@ -1,4 +1,5 @@
 import type { Analyses } from '../analytics/analyse';
+import type { AnalystTake } from '../analytics/analystTake';
 import type { buildView } from '../analytics/buildView';
 import { usd } from '../analytics/decision';
 import { divergenceLine, divergenceSummary } from '../analytics/divergenceSummary';
@@ -29,12 +30,24 @@ function watchLine(r: Ranked): string {
 }
 
 /** The notification: a title with the headline, then a few short lines. Details live in the app. */
-export function formatReport(v: ReturnType<typeof buildView>, a: Analyses, price: number, change24h: number | null) {
+export function formatReport(
+  v: ReturnType<typeof buildView>,
+  a: Analyses,
+  price: number,
+  change24h: number | null,
+  take: AnalystTake,
+  aiWording: string | null = null,
+) {
   const s = v.zones.supports[0];
   const r = v.zones.resistances[0];
   const ranked = rankPatterns(a, price);
   const more = ranked.length - MAX_PATTERN_LINES;
   const message = [
+    // AI may reword the reading; the price levels always come from the rules.
+    ...(aiWording ? ['ANALYST TAKE (AI wording)', aiWording] : ['ANALYST TAKE', take.verdict, ...take.context.slice(0, -1)]),
+    ...take.levels,
+    take.nextCheck ? `Next 4H close: ${bangkok(take.nextCheck)}` : '',
+    '———',
     `Trend ${a['1d']?.trend ?? 'n/a'} · Recovery ${v.rev?.stage ?? 'n/a'}/5`,
     v.fearGreed ? `Fear & Greed ${v.fearGreed.value} (${v.fearGreed.label})` : 'Fear & Greed n/a',
     divergenceLine(divergenceSummary(a)),

@@ -4,6 +4,8 @@ import { lastValue } from '../analytics/indicators';
 import type { Zone } from '../analytics/levels';
 import { divergenceSummary } from '../analytics/divergenceSummary';
 import Divergences from './Divergences';
+import { analystTake } from '../analytics/analystTake';
+import AnalystTakeCard from './AnalystTakeCard';
 import FearGreed from './FearGreed';
 import { num, pct, tone } from './format';
 import type { View } from './view';
@@ -35,6 +37,7 @@ export default function Overview({ analyses, view, price }: { analyses: Analyses
   const bear = signals.filter((s) => s.value < 0);
   return (
     <>
+      <AnalystTakeCard take={analystTake(analyses, view, price)} />
       <div className="grid">
         <section className="card">
           <h2>Conditional stance</h2>

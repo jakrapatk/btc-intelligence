@@ -4,6 +4,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { Resvg } from '@resvg/resvg-js';
 import { analyse, type Analyses } from '../src/analytics/analyse';
+import { analystTake } from '../src/analytics/analystTake';
 import { buildView } from '../src/analytics/buildView';
 import { splitClosed } from '../src/analytics/candles';
 import { usd } from '../src/analytics/decision';
@@ -12,6 +13,7 @@ import { TIMEFRAMES, type Candle } from '../src/analytics/types';
 import { loadMarket, parseBinance, parseCoinbase } from '../src/data/candles';
 import { emptyContext, loadContext } from '../src/data/contextFeeds';
 import { getJson } from '../src/data/http';
+import { rewrite } from '../src/notify/gemini';
 import { detectFalls, shouldSend, tagsFor, type Sent } from '../src/notify/alerts';
 import { activeDrawings, bangkok, formatReport } from '../src/notify/report';
 import { patternSvg, type Drawing } from '../src/viz/patternSvg';
@@ -75,7 +77,11 @@ async function report() {
   const price = hours[hours.length - 1].c;
   const dayAgo = hours[hours.length - 25]?.c;
   const view = buildView({ analyses, monthly: market.candles['1M'], context, price, now, weights: DEFAULT_WEIGHTS, minCoverage: 0.6, previous: null });
-  const { title, message } = formatReport(view, analyses, price, dayAgo ? price / dayAgo - 1 : null);
+  const take = analystTake(analyses, view, price);
+  const key = process.env.GEMINI_API_KEY?.trim();
+  const wording = key ? await rewrite(take, key) : null;
+  console.log(key ? `AI wording ${wording ? 'used' : 'not used'}.` : 'GEMINI_API_KEY is not set; using rule wording.');
+  const { title, message } = formatReport(view, analyses, price, dayAgo ? price / dayAgo - 1 : null, take, wording);
   await send(
     title,
     message,
