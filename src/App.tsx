@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { analyse, type Analyses } from './analytics/analyse';
 import { splitClosed } from './analytics/candles';
-import { isFresh, type Context } from './analytics/context';
-import { cycleStats } from './analytics/cycle';
-import { briefing, lenses, scenarios, snapshot, stance, whatChanged, type Snapshot } from './analytics/decision';
-import { collectSignals, composite } from './analytics/evidence';
-import { findZones } from './analytics/levels';
-import { monitorReversal } from './analytics/reversal';
+import { buildView } from './analytics/buildView';
+import type { Context } from './analytics/context';
+import type { Snapshot } from './analytics/decision';
 import { TIMEFRAMES, type Candle, type Timeframe } from './analytics/types';
 import { isStale, loadMarket, streamBinance, upsert, VENUE_LABEL, type Market } from './data/candles';
 import { emptyContext, loadContext } from './data/contextFeeds';
@@ -21,8 +18,6 @@ import SettingsPage from './ui/SettingsPage';
 
 const PAGES = ['Overview', 'Chart', 'Intel', 'Planner', 'Settings'] as const;
 type Page = (typeof PAGES)[number];
-
-const GAPS = ['SOPR, NUPL, liquidation heatmaps, ETF flows, options skew and global M2: no permitted free source, so not shown.'];
 
 export default function App() {
   const [page, setPage] = useState<Page>('Overview');
@@ -121,27 +116,13 @@ export default function App() {
   const price = hourly[hourly.length - 1]?.c ?? 0;
   const dayAgo = hourly[hourly.length - 25]?.c;
 
-  const view = useMemo(() => {
-    if (!market || !price) return null;
-    const closedOnly = (tf: Timeframe) => analyses[tf]?.candles ?? [];
-    const cycle = cycleStats(market.candles['1M'], closedOnly('1w'), price);
-    const rev = monitorReversal(analyses);
-    const zones = findZones(analyses, price);
-    const signals = collectSignals(analyses, context, cycle, now);
-    const comp = composite(signals, settings.weights, settings.minCoverage);
-    const mvrv = isFresh(context.mvrv, now) ? context.mvrv.data![context.mvrv.data!.length - 1].v : null;
-    const ls = lenses(analyses, rev, cycle, mvrv);
-    const st = stance(analyses, rev, ls);
-    const gaps = [
-      ...Object.entries(context)
-        .filter(([, s]) => !isFresh(s, now))
-        .map(([key, s]) => `${s.source} (${key}): ${s.data ? 'stale, excluded' : 'unavailable'}`),
-      ...GAPS,
-    ];
-    const snap = snapshot(analyses, rev, st, price, now);
-    const brief = briefing({ a: analyses, rev, st, zones, signals, comp, changes: whatChanged(previous, snap), gaps });
-    return { cycle, rev, zones, signals, comp, lenses: ls, stance: st, brief, snap, scenarios: scenarios(rev, zones, price) };
-  }, [market, analyses, context, price, now, settings, previous]);
+  const view = useMemo(
+    () =>
+      market && price
+        ? buildView({ analyses, monthly: market.candles['1M'], context, price, now, weights: settings.weights, minCoverage: settings.minCoverage, previous })
+        : null,
+    [market, analyses, context, price, now, settings, previous],
+  );
 
   // Remember this visit once, after the optional feeds have had time to arrive.
   const [saved, setSaved] = useState(false);

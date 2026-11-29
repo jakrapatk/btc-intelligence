@@ -69,3 +69,23 @@ No analytics, accounts or uploads. Your browser requests public market data dire
 ## Credits
 
 Charts: [TradingView Lightweight Charts™](https://www.tradingview.com/lightweight-charts/) (Apache 2.0; attribution shown in the app). Data providers are listed in DATA_SOURCES.md.
+
+## Phone reports and falling-price alerts
+
+`.github/workflows/notify.yml` sends messages through the free [ntfy](https://ntfy.sh) app, even when your computer is off.
+
+- **Reports:** about 08:00, 12:00, 15:00, 18:00 and 20:00 Bangkok time.
+- **Alerts:** price down 2% over 1 hour or 4% over 24 hours, checked about every 15 minutes, day and night. Change the numbers in `src/notify/alerts.ts`.
+
+Setup:
+
+1. Create a private channel name and save it as a repository secret (needs the GitHub CLI):
+
+   ```bash
+   T="btc-$(openssl rand -hex 12)"; gh secret set NTFY_TOPIC -b "$T" -R OWNER/REPO && echo "Subscribe in the ntfy app to: $T"
+   ```
+
+2. Install the **ntfy** app, tap **+**, and subscribe to that name.
+3. Test: **Actions → Phone reports and alerts → Run workflow → test**.
+
+Limits: GitHub timers are often late and can be skipped, so this is an early warning and not a stop-loss. GitHub pauses timers after 60 days without repository activity. Anyone who learns the channel name can read and post to it, so keep it private. Messages contain market data only, using default settings. Some sources may be unavailable from GitHub's servers, so a report's evidence score can differ from the app's.

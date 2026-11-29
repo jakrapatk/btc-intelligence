@@ -9,3 +9,4 @@ public/data/macro.json
 btc-settings*.json
 .firebase
 .claude
+.notify

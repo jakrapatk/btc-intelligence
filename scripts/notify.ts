@@ -1,0 +1,108 @@
+/// <reference types="node" />
+// Runs on GitHub's timer (see .github/workflows/notify.yml). Sends market information only:
+// your holdings live in your browser and are never available here.
+import { readFile } from 'node:fs/promises';
+import { analyse, type Analyses } from '../src/analytics/analyse';
+import { buildView } from '../src/analytics/buildView';
+import { splitClosed } from '../src/analytics/candles';
+import { usd } from '../src/analytics/decision';
+import { DEFAULT_WEIGHTS } from '../src/analytics/evidence';
+import { TIMEFRAMES, type Candle } from '../src/analytics/types';
+import { loadMarket, parseBinance, parseCoinbase, VENUE_LABEL } from '../src/data/candles';
+import { emptyContext, loadContext } from '../src/data/contextFeeds';
+import { getJson } from '../src/data/http';
+import { detectFalls, shouldSend, tagsFor, type Sent } from '../src/notify/alerts';
+import { bangkok, formatReport } from '../src/notify/report';
+
+
+const APP = 'https://jakrapatk.github.io/btc-intelligence/';
+const topic = process.env.NTFY_TOPIC?.trim();
+
+async function send(title: string, message: string, priority: number, tags: string[]) {
+  if (!topic) {
+    console.log(`NTFY_TOPIC is not set, so nothing was sent. Preview:\n${title}\n${message}`);
+    return;
+  }
+  // The topic is private: never print it. Logs of a public repository are public.
+  const res = await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic, title, message, priority, tags, click: APP }) });
+  if (!res.ok) throw new Error(`ntfy refused the message: HTTP ${res.status}`);
+  console.log(`Sent: ${title}`);
+}
+
+async function report() {
+  const market = await loadMarket();
+  const context = emptyContext();
+  await loadContext((key, value) => {
+    context[key] = value as never;
+  });
+  // The browser reads macro data from the website; here it is the file just downloaded.
+  try {
+    const file = JSON.parse(await readFile('public/data/macro.json', 'utf8')) as { fetchedAt: number; series: Record<string, [string, number][]> };
+    context.macro = {
+      ...context.macro,
+      error: undefined,
+      asOf: file.fetchedAt,
+      retrievedAt: Date.now(),
+      data: Object.fromEntries(Object.entries(file.series).map(([k, v]) => [k, v.map(([d, x]) => ({ t: Date.parse(d), v: x }))])),
+    };
+  } catch {
+    console.log('No macro snapshot; reporting without it.');
+  }
+
+  const now = Date.now();
+  const analyses: Analyses = Object.fromEntries(TIMEFRAMES.map((tf) => [tf, analyse(splitClosed(market.candles[tf], tf, now).closed, tf)]));
+  const hours = market.candles['1h'];
+  const price = hours[hours.length - 1].c;
+  const dayAgo = hours[hours.length - 25]?.c;
+  const view = buildView({ analyses, monthly: market.candles['1M'], context, price, now, weights: DEFAULT_WEIGHTS, minCoverage: 0.6, previous: null });
+  await send(
+    `BTC report ${bangkok(now)}`,
+    formatReport(view, analyses, price, dayAgo ? price / dayAgo - 1 : null, VENUE_LABEL[market.venue]),
+    3,
+    ['bar_chart'],
+  );
+}
+
+async function fiveMinute(): Promise<Candle[]> {
+  try {
+    return parseBinance(await getJson('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=300'));
+  } catch {
+    // Coinbase returns at most 300 candles: 25 hours of 5-minute data.
+    return parseCoinbase(await getJson<number[][]>('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=300'));
+  }
+}
+
+async function check() {
+  const candles = await fiveMinute();
+  const now = Date.now();
+  const price = candles[candles.length - 1].c;
+  const falls = detectFalls(candles, now);
+  if (!falls.length) {
+    console.log('No unusual fall.');
+    return;
+  }
+  let history: Sent[] = [];
+  if (topic) {
+    // Recent messages on the channel tell us what was already sent.
+    try {
+      const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=12h`);
+      history = (await res.text()).split('\n').filter(Boolean).map((line) => JSON.parse(line) as Sent);
+    } catch {
+      console.log('Could not read earlier alerts; sending anyway.');
+    }
+  }
+  for (const fall of falls.filter((f) => shouldSend(f, history, now))) {
+    await send(
+      `BTC falling: ${(fall.change * 100).toFixed(1)}% in ${fall.id}`,
+      `Price ${usd(price)} at ${bangkok(now)}. Open the app and check support and your limits before acting. Do not trade on this alert alone.`,
+      5,
+      ['rotating_light', ...tagsFor(fall)],
+    );
+  }
+}
+
+const mode = process.argv[2];
+if (mode === 'report') await report();
+else if (mode === 'check') await check();
+else if (mode === 'test') await send('BTC Intelligence test', `Notifications work. Sent ${bangkok(Date.now())}.`, 3, ['white_check_mark']);
+else throw new Error('use: report | check | test');

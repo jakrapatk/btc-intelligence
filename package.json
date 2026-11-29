@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint .",
-    "fetch:macro": "node scripts/fetch-macro.mjs"
+    "fetch:macro": "node scripts/fetch-macro.mjs",
+    "build:notify": "vite build --ssr scripts/notify.ts --outDir .notify --logLevel warn"
   },
   "dependencies": {
     "lightweight-charts": "^5.3.0",
@@ -18,6 +19,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
