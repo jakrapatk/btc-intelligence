@@ -96,7 +96,7 @@ Limits: GitHub timers are often late and can be skipped, so this is an early war
 
 The Overview and each report start with a rule-based reading (`src/analytics/analystTake.ts`). No AI is needed.
 
-Optionally, Google Gemini's free tier can reword the verdict in **phone reports only** (the public website cannot hold a secret key). Price levels always come from the rules. The wording is rejected, and the rule text sent, if it adds numbers, forecasts or advice, or if Gemini fails. That check cannot catch every error.
+Optionally, Google Gemini's free tier can add a plain-English version below the rule reading in **phone reports only** (the public website cannot hold a secret key). Price levels always come from the rules. The wording is left out if it adds numbers, forecasts or advice, or if Gemini fails. That check cannot catch every error.
 
 1. Create a key at https://aistudio.google.com/apikey.
 2. Save it as a repository secret. This prompts for the key without showing it:

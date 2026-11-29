@@ -3,6 +3,7 @@ import type { Analyses } from '../src/analytics/analyse';
 import { analystTake, type AnalystTake } from '../src/analytics/analystTake';
 import type { buildView } from '../src/analytics/buildView';
 import { acceptable, rewrite, textOf } from '../src/notify/gemini';
+import { formatReport } from '../src/notify/report';
 
 const T = Date.UTC(2026, 0, 5);
 const frame = (trend: string, recentDivergences: object[] = []) => ({
@@ -80,5 +81,16 @@ describe('AI wording guard', () => {
     const text = 'Price is trying to bounce while the downtrend is still in place.';
     vi.stubGlobal('fetch', async () => Response.json({ status: 'completed', output_text: text }));
     expect(await rewrite(take, 'test-key', () => {})).toBe(text);
+  });
+});
+
+describe('report', () => {
+  it('keeps the rule reading and adds AI wording below it', () => {
+    const take: AnalystTake = { verdict: 'Rule verdict.', context: ['Conflict line.', 'Stage.'], levels: ['Level line'], nextCheck: null };
+    const v = { zones: { supports: [], resistances: [] }, stance: { name: 'Wait' }, rev: null, fearGreed: null } as unknown as ReturnType<typeof buildView>;
+    const { message } = formatReport(v, {}, 60_000, null, take, 'Plain words.');
+    const order = ['Rule verdict.', 'Conflict line.', 'Level line', 'IN PLAIN WORDS (AI)', 'Plain words.'].map((x) => message.indexOf(x));
+    expect(order.every((i, n) => i >= 0 && (n === 0 || i > order[n - 1]))).toBe(true);
+    expect(formatReport(v, {}, 60_000, null, take).message).not.toContain('(AI)');
   });
 });

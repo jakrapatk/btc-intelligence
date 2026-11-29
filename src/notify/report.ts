@@ -43,9 +43,12 @@ export function formatReport(
   const ranked = rankPatterns(a, price);
   const more = ranked.length - MAX_PATTERN_LINES;
   const message = [
-    // AI may reword the reading; the price levels always come from the rules.
-    ...(aiWording ? ['ANALYST TAKE (AI wording)', aiWording] : ['ANALYST TAKE', take.verdict, ...take.context.slice(0, -1)]),
+    // The rule reading is always shown; AI wording is an extra, never a replacement.
+    'ANALYST TAKE (rules)',
+    take.verdict,
+    ...take.context.slice(0, -1),
     ...take.levels,
+    ...(aiWording ? ['', 'IN PLAIN WORDS (AI)', aiWording] : []),
     take.nextCheck ? `Next 4H close: ${bangkok(take.nextCheck)}` : '',
     '———',
     `Trend ${a['1d']?.trend ?? 'n/a'} · Recovery ${v.rev?.stage ?? 'n/a'}/5`,
