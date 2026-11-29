@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Analyses } from '../analytics/analyse';
 import { closeTime, splitClosed } from '../analytics/candles';
 import { usd } from '../analytics/decision';
@@ -10,6 +10,7 @@ import type { Market } from '../data/candles';
 import { load, save } from '../data/storage';
 import ChartView, { type Overlays } from './ChartView';
 import { num, useTime } from './format';
+import PatternGallery from './PatternGallery';
 
 const OVERLAY_LABEL: Record<keyof Overlays, string> = {
   ema: 'EMA 20/50/100',
@@ -64,6 +65,7 @@ export default function ChartPage({ analyses, market, zones }: { analyses: Analy
   const [filter, setFilter] = useState('all');
   const [showEnded, setShowEnded] = useState(false);
 
+  const chartTop = useRef<HTMLDivElement>(null);
   const analysis = analyses[tf];
   const all = useMemo(() => TIMEFRAMES.flatMap((t) => analyses[t]?.patterns ?? []), [analyses]);
   const names = [...new Set(all.map((p) => p.name))].sort();
@@ -92,11 +94,13 @@ export default function ChartPage({ analyses, market, zones }: { analyses: Analy
     setTf(p.tf);
     save('tf', p.tf);
     setSelected(p.id);
+    // On a phone the chart is off screen when a row or picture is tapped.
+    chartTop.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
     <>
-      <div className="chips">
+      <div className="chips" ref={chartTop} style={{ scrollMarginTop: 90 }}>
         {TIMEFRAMES.map((t) => (
           <button
             key={t}
@@ -138,6 +142,8 @@ export default function ChartPage({ analyses, market, zones }: { analyses: Analy
         candle may still be forming.
       </p>
       {chosen && <Details p={chosen} firstSeen={firstSeen[chosen.id]} />}
+
+      <PatternGallery analyses={analyses} patterns={rows} onPick={pick} />
 
       <section className="card wide">
         <h2>Pattern scanner (all timeframes)</h2>

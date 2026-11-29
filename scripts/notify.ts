@@ -1,7 +1,8 @@
 /// <reference types="node" />
 // Runs on GitHub's timer (see .github/workflows/notify.yml). Sends market information only:
 // your holdings live in your browser and are never available here.
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+import { Resvg } from '@resvg/resvg-js';
 import { analyse, type Analyses } from '../src/analytics/analyse';
 import { buildView } from '../src/analytics/buildView';
 import { splitClosed } from '../src/analytics/candles';
@@ -12,21 +13,40 @@ import { loadMarket, parseBinance, parseCoinbase, VENUE_LABEL } from '../src/dat
 import { emptyContext, loadContext } from '../src/data/contextFeeds';
 import { getJson } from '../src/data/http';
 import { detectFalls, shouldSend, tagsFor, type Sent } from '../src/notify/alerts';
-import { bangkok, formatReport } from '../src/notify/report';
+import { activeDrawings, bangkok, formatReport } from '../src/notify/report';
+import { patternSvg, type Drawing } from '../src/viz/patternSvg';
 
 
 const APP = 'https://jakrapatk.github.io/btc-intelligence/';
 const topic = process.env.NTFY_TOPIC?.trim();
 
-async function send(title: string, message: string, priority: number, tags: string[]) {
+async function send(title: string, message: string, priority: number, tags: string[], click = APP) {
   if (!topic) {
     console.log(`NTFY_TOPIC is not set, so nothing was sent. Preview:\n${title}\n${message}`);
     return;
   }
   // The topic is private: never print it. Logs of a public repository are public.
-  const res = await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic, title, message, priority, tags, click: APP }) });
+  const res = await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic, title, message, priority, tags, click }) });
   if (!res.ok) throw new Error(`ntfy refused the message: HTTP ${res.status}`);
   console.log(`Sent: ${title}`);
+}
+
+async function sendPicture(drawings: Drawing[]) {
+  if (!drawings.length) return;
+  const png = new Resvg(patternSvg(drawings), { fitTo: { mode: 'width', value: 900 }, font: { defaultFontFamily: 'DejaVu Sans' } }).render().asPng();
+  if (!topic) {
+    await writeFile('.notify/preview.png', png);
+    console.log(`Picture of ${drawings.length} patterns (${Math.round(png.length / 1024)} KB) saved as a preview, not sent.`);
+    return;
+  }
+  // Header values must be plain ASCII.
+  const res = await fetch(`https://ntfy.sh/${topic}`, {
+    method: 'PUT',
+    headers: { Title: 'BTC patterns drawn', Filename: 'patterns.png', Click: `${APP}#patterns`, Priority: '2' },
+    body: new Uint8Array(png),
+  });
+  if (!res.ok) throw new Error(`ntfy refused the picture: HTTP ${res.status}`);
+  console.log('Sent: pattern picture');
 }
 
 async function report() {
@@ -60,7 +80,9 @@ async function report() {
     formatReport(view, analyses, price, dayAgo ? price / dayAgo - 1 : null, VENUE_LABEL[market.venue]),
     3,
     ['bar_chart'],
+    `${APP}#patterns`,
   );
+  await sendPicture(activeDrawings(analyses));
 }
 
 async function fiveMinute(): Promise<Candle[]> {

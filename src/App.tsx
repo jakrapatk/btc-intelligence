@@ -20,7 +20,7 @@ const PAGES = ['Overview', 'Chart', 'Intel', 'Planner', 'Settings'] as const;
 type Page = (typeof PAGES)[number];
 
 export default function App() {
-  const [page, setPage] = useState<Page>('Overview');
+  const [page, setPage] = useState<Page>(() => (location.hash === '#patterns' ? 'Chart' : 'Overview'));
   const [market, setMarket] = useState<Market | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);

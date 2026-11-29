@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { detectPatterns } from '../src/analytics/patterns';
+import { explain, PANEL_H, patternSvg } from '../src/viz/patternSvg';
+import { path } from './helpers';
 import { detectFalls, shouldSend, tagsFor } from '../src/notify/alerts';
 
 const M = 60_000;
@@ -37,5 +40,26 @@ describe('fall alerts', () => {
     expect(shouldSend({ ...fall, change: -0.03 }, sent, NOW)).toBe(false);
     expect(shouldSend({ ...fall, change: -0.046 }, sent, NOW)).toBe(true);
     expect(shouldSend(fall, sent, NOW + 3 * 3_600_000)).toBe(true);
+  });
+});
+
+describe('pattern pictures', () => {
+  const c = path([[0, 80], [30, 130], [42, 112], [54, 130], [66, 112], [75, 100]], { volume: (i) => (i > 65 ? 300 : 100) });
+  const top = detectPatterns(c, '1d').find((p) => p.name === 'Double top')!;
+
+  it('labels the turning points and states what happened', () => {
+    const svg = patternSvg([{ candles: c, pattern: top }]);
+    for (const text of ['Double top', 'Top 1', 'Top 2', 'breakout']) expect(svg).toContain(text);
+    expect(svg).not.toContain('NaN');
+    expect(explain(top)).toContain('Broke down');
+  });
+
+  it('says which close an unfinished pattern still needs', () => {
+    expect(explain({ ...top, status: 'forming' })).toMatch(/needs a close below \$/);
+  });
+
+  it('stacks several pictures into one image', () => {
+    const d = { candles: c, pattern: top };
+    expect(patternSvg([d, d])).toContain(`height="${PANEL_H * 2 + 8}"`);
   });
 });
