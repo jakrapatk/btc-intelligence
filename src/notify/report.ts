@@ -1,6 +1,7 @@
 import type { Analyses } from '../analytics/analyse';
 import type { buildView } from '../analytics/buildView';
 import { usd } from '../analytics/decision';
+import { divergenceLine, divergenceSummary } from '../analytics/divergenceSummary';
 import { rankPatterns, TIER_LABEL, type Ranked } from '../analytics/priority';
 import { TF_LABEL } from '../analytics/types';
 import type { Drawing } from '../viz/patternSvg';
@@ -36,6 +37,7 @@ export function formatReport(v: ReturnType<typeof buildView>, a: Analyses, price
   const message = [
     `Trend ${a['1d']?.trend ?? 'n/a'} · Recovery ${v.rev?.stage ?? 'n/a'}/5`,
     v.fearGreed ? `Fear & Greed ${v.fearGreed.value} (${v.fearGreed.label})` : 'Fear & Greed n/a',
+    divergenceLine(divergenceSummary(a)),
     `Support ${s ? k(s.low) : 'n/a'} · Resistance ${r ? k(r.high) : 'n/a'}`,
     ...ranked.slice(0, MAX_PATTERN_LINES).flatMap((r, i) => [
       ...(i === 0 || ranked[i - 1].tier !== r.tier ? [`${TIER_LABEL[r.tier].toUpperCase()}:`] : []),
