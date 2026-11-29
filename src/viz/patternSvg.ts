@@ -42,7 +42,7 @@ export function explain(p: Pattern): string {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 /** The body of one pattern picture, drawn from closed candles. `c` must be what the pattern was found in. */
-function panel(c: Candle[], p: Pattern): string {
+function panel(c: Candle[], p: Pattern, badge?: string): string {
   const last = c.length - 1;
   const formedEnd = p.pivots.length ? p.pivots[p.pivots.length - 1].i : p.startIndex;
   const from = Math.max(0, p.startIndex - Math.max(8, Math.round((formedEnd - p.startIndex) * 0.25)));
@@ -76,6 +76,7 @@ function panel(c: Candle[], p: Pattern): string {
   out.push(`<rect width="${PANEL_W}" height="${PANEL_H}" fill="#161b22"/>`);
   text(14, 30, `${TF_LABEL[p.tf]} · ${p.name}`, p.bias === 'bullish' ? UP : p.bias === 'bearish' ? DOWN : '#79c0ff', 23, 'start', 700);
   text(14, 58, explain(p), TEXT, 17);
+  if (badge) text(PANEL_W - 14, 30, badge, HOT, 17, 'end', 700);
 
   // Shade the area between the two boundaries over the formation.
   out.push(
@@ -141,12 +142,14 @@ function panel(c: Candle[], p: Pattern): string {
 export interface Drawing {
   candles: Candle[];
   pattern: Pattern;
+  /** Short label such as a priority rank. */
+  badge?: string;
 }
 
 /** One picture, or several stacked into a single image for the phone. */
 export function patternSvg(items: Drawing[]): string {
   const gap = 8;
   const height = items.length * (PANEL_H + gap) - gap;
-  const body = items.map((d, i) => `<g transform="translate(0 ${i * (PANEL_H + gap)})">${panel(d.candles, d.pattern)}</g>`).join('');
+  const body = items.map((d, i) => `<g transform="translate(0 ${i * (PANEL_H + gap)})">${panel(d.candles, d.pattern, d.badge)}</g>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PANEL_W}" height="${height}" viewBox="0 0 ${PANEL_W} ${height}"><rect width="${PANEL_W}" height="${height}" fill="#0d1117"/>${body}</svg>`;
 }

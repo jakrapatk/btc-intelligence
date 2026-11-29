@@ -83,7 +83,7 @@ async function report() {
     ['bar_chart'],
     `${APP}#patterns`,
   );
-  await sendPicture(activeDrawings(analyses));
+  await sendPicture(activeDrawings(analyses, price));
 }
 
 async function fiveMinute(): Promise<Candle[]> {

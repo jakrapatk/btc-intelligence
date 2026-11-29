@@ -143,7 +143,7 @@ export default function ChartPage({ analyses, market, zones }: { analyses: Analy
       </p>
       {chosen && <Details p={chosen} firstSeen={firstSeen[chosen.id]} />}
 
-      <PatternGallery analyses={analyses} patterns={rows} onPick={pick} />
+      <PatternGallery analyses={analyses} patterns={rows} price={market.candles['1h'][market.candles['1h'].length - 1].c} onPick={pick} />
 
       <section className="card wide">
         <h2>Pattern scanner (all timeframes)</h2>
