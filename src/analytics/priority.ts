@@ -69,7 +69,7 @@ export function rankPatterns(a: Analyses, price: number): Ranked[] {
       let why: string;
       if (broken) {
         tier = pattern.status === 'retest' || age <= 3 ? 0 : age <= 12 ? 1 : 2;
-        why = pattern.status === 'retest' ? 'Retesting the broken level' : `Broke out ${age} candles ago`;
+        why = pattern.status === 'retest' ? 'Retesting the broken level' : age === 0 ? 'Just broke out' : `Broke out ${age} candle${age === 1 ? '' : 's'} ago`;
       } else if (pattern.status === 'attempted') {
         tier = 0;
         why = 'Already trying to break';
