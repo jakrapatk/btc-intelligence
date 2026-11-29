@@ -9,7 +9,7 @@ import { splitClosed } from '../src/analytics/candles';
 import { usd } from '../src/analytics/decision';
 import { DEFAULT_WEIGHTS } from '../src/analytics/evidence';
 import { TIMEFRAMES, type Candle } from '../src/analytics/types';
-import { loadMarket, parseBinance, parseCoinbase, VENUE_LABEL } from '../src/data/candles';
+import { loadMarket, parseBinance, parseCoinbase } from '../src/data/candles';
 import { emptyContext, loadContext } from '../src/data/contextFeeds';
 import { getJson } from '../src/data/http';
 import { detectFalls, shouldSend, tagsFor, type Sent } from '../src/notify/alerts';
@@ -75,9 +75,10 @@ async function report() {
   const price = hours[hours.length - 1].c;
   const dayAgo = hours[hours.length - 25]?.c;
   const view = buildView({ analyses, monthly: market.candles['1M'], context, price, now, weights: DEFAULT_WEIGHTS, minCoverage: 0.6, previous: null });
+  const { title, message } = formatReport(view, analyses, price, dayAgo ? price / dayAgo - 1 : null);
   await send(
-    `BTC report ${bangkok(now)}`,
-    formatReport(view, analyses, price, dayAgo ? price / dayAgo - 1 : null, VENUE_LABEL[market.venue]),
+    title,
+    message,
     3,
     ['bar_chart'],
     `${APP}#patterns`,
