@@ -16,7 +16,7 @@ Endpoints were tested on 2026-11-29 from a Mac in the developer's location (HTTP
 | Hash rate | `mempool.space/api/v1/mining/hashrate/1y` | no | yes | 6 h | |
 | Stablecoin supply | `stablecoins.llama.fi/stablecoincharts/all` | no | yes | 6 h | Large download |
 | Dominance, market cap | `api.coingecko.com/api/v3/global` | no | yes | 1 h | Keyless access is tightly rate limited |
-| Macro | `fred.stlouisfed.org/graph/fredgraph.csv` | no | **no** (no CORS) | daily in CI | Snapshot written to `data/macro.json`. Not tested from GitHub's servers until the first workflow run |
+| Macro | `fred.stlouisfed.org/graph/fredgraph.csv` | no | **no** (no CORS) | daily in CI | Snapshot written to `data/macro.json`. Confirmed working from GitHub Actions on 2026-11-29 |
 
 FRED series (US government sources only): WALCL, WTREGEN (millions), RRPONTSYD (billions), M2SL, DGS10, DFII10, CPIAUCSL, DTWEXBGS. This product uses FRED data but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Third-party series such as S&P 500 and VIX are left out for licensing reasons.
 
