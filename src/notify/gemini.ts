@@ -5,7 +5,8 @@ export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 export const prompt = (take: AnalystTake) =>
   [
-    'Rewrite the market notes below for a beginner as 2 or 3 short plain-English sentences, at most 55 words.',
+    'Sum up the market notes below for a beginner in ONE plain-English sentence of at most 20 words.',
+    'The rules already list the details above your sentence, so give only the bottom line.',
     'Keep the same conclusion. Use only facts in the notes. Do not add numbers, prices, predictions, probabilities or advice. No headings or markdown.',
     '',
     'NOTES:',
@@ -21,7 +22,7 @@ const BANNED = /probab|chance|odds|likely|guarantee|\bwill\b|\bbuy\b|\bsell\b|\$
  */
 export function acceptable(text: string, source: string): boolean {
   const t = text.trim();
-  if (t.length < 30 || t.length > 450 || BANNED.test(t)) return false;
+  if (t.length < 30 || t.length > 200 || BANNED.test(t)) return false;
   const known = new Set(source.match(/\d+/g) ?? []);
   if ((t.match(/\d+/g) ?? []).some((n) => !known.has(n))) return false;
   // It may not introduce a direction the notes never mention.

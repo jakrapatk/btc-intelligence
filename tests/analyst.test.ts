@@ -41,6 +41,10 @@ describe('analyst take', () => {
 });
 
 describe('AI wording guard', () => {
+  it('rejects wording that is not concise', () => {
+    expect(acceptable('The bounce is still inside a downtrend. '.repeat(6), 'downtrend')).toBe(false);
+  });
+
   const notes = 'Bounce attempt inside a downtrend, not a confirmed reversal. 4H bullish vs 1H bearish. Stage 1 of 5.';
 
   it('accepts a faithful rewrite', () => {
