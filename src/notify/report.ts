@@ -1,9 +1,11 @@
 import type { Analyses } from '../analytics/analyse';
 import type { AnalystTake } from '../analytics/analystTake';
 import type { buildView } from '../analytics/buildView';
+import { closeTime } from '../analytics/candles';
 import { usd } from '../analytics/decision';
 import { divergenceLine, divergenceSummary } from '../analytics/divergenceSummary';
 import { rankPatterns, TIER_LABEL, type Ranked } from '../analytics/priority';
+import { shortTake } from '../analytics/shortTake';
 import { TF_LABEL } from '../analytics/types';
 import type { Drawing } from '../viz/patternSvg';
 
@@ -29,6 +31,14 @@ function watchLine(r: Ranked): string {
   return `${r.rank}. ${TF_LABEL[p.tf]} ${p.name}: ${verb} ${k(r.level)} (${(r.distance * 100).toFixed(1)}% ${r.beyond ? 'past' : 'away'})`;
 }
 
+/** The 15M/1H reading, stamped with its data time because it ages fast. Empty without 15M data. */
+function shortLines(a: Analyses, price: number): string[] {
+  const last = a['15m']?.candles.at(-1)?.t;
+  if (last === undefined) return [];
+  const take = shortTake(a, price);
+  return ['———', `SHORT TERM 15M/1H (as of ${bangkok(closeTime(last, '15m'))})`, take.verdict, ...take.levels];
+}
+
 /** The notification: a title with the headline, then a few short lines. Details live in the app. */
 export function formatReport(
   v: ReturnType<typeof buildView>,
@@ -50,6 +60,7 @@ export function formatReport(
     ...take.levels,
     ...(aiWording ? ['', 'IN PLAIN WORDS (AI)', aiWording] : []),
     take.nextCheck ? `Next 4H close: ${bangkok(take.nextCheck)}` : '',
+    ...shortLines(a, price),
     '———',
     `Trend ${a['1d']?.trend ?? 'n/a'} · Recovery ${v.rev?.stage ?? 'n/a'}/5`,
     v.fearGreed ? `Fear & Greed ${v.fearGreed.value} (${v.fearGreed.label})` : 'Fear & Greed n/a',

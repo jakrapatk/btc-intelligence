@@ -89,6 +89,16 @@ describe('AI wording guard', () => {
 });
 
 describe('report', () => {
+  it('adds a time-stamped short-term section only when there is 15M data', () => {
+    const take: AnalystTake = { verdict: 'Rule verdict.', context: ['Stage.'], levels: [], nextCheck: null };
+    const v = { zones: { supports: [], resistances: [] }, stance: { name: 'Wait' }, rev: null, fearGreed: null } as unknown as ReturnType<typeof buildView>;
+    const short = (trend: string) => ({ trend, candles: [{ t: Date.UTC(2026, 0, 5, 1, 0) }], structure: { swings: [] }, recentDivergences: [], patterns: [], ind: { atr: [500] } });
+    const a = { '15m': short('up'), '1h': short('up') } as unknown as Parameters<typeof formatReport>[1];
+    const { message } = formatReport(v, a, 60_000, null, take);
+    expect(message).toContain('SHORT TERM 15M/1H (as of 08:15 Bangkok)\nShort-term momentum is up: 1H and 15M agree.');
+    expect(formatReport(v, {}, 60_000, null, take).message).not.toContain('SHORT TERM');
+  });
+
   it('keeps the rule reading and adds AI wording below it', () => {
     const take: AnalystTake = { verdict: 'Rule verdict.', context: ['Conflict line.', 'Stage.'], levels: ['Level line'], nextCheck: null };
     const v = { zones: { supports: [], resistances: [] }, stance: { name: 'Wait' }, rev: null, fearGreed: null } as unknown as ReturnType<typeof buildView>;

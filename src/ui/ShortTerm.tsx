@@ -17,7 +17,7 @@ export default function ShortTerm({ analyses, price, onChart }: { analyses: Anal
     <>
       <p className="small muted">
         For the next few hours only. Short timeframes give many false signals and should not drive long-term decisions. This view updates while the
-        app is open; phone reports stay long term.
+        app is open; phone reports carry only a brief snapshot of it.
       </p>
       <AnalystTakeCard take={shortTake(analyses, price)} title="Short-term take" next="15M" />
       <div className="grid">

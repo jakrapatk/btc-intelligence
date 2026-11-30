@@ -75,6 +75,7 @@ Charts: [TradingView Lightweight Charts™](https://www.tradingview.com/lightwei
 `.github/workflows/notify.yml` sends messages through the free [ntfy](https://ntfy.sh) app, even when your computer is off.
 
 - **Reports:** about 08:00, 12:00, 15:00, 18:00 and 20:00 Bangkok time. If GitHub misses one, the next timed run sends it (once), up to 3 hours late. Times are in `src/notify/schedule.ts`.
+- **Short term:** each report includes a 15M/1H reading with the time of its data. It ages quickly.
 - **Alerts:** price down 2% over 1 hour or 4% over 24 hours, checked about every 15 minutes, day and night. Change the numbers in `src/notify/alerts.ts`.
 
 Each report also sends a picture of up to six active patterns, and tapping it opens the drawn patterns in the app. ntfy.sh deletes attached pictures after a few hours.
