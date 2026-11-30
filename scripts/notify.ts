@@ -1,7 +1,7 @@
 /// <reference types="node" />
 // Runs on GitHub's timer (see .github/workflows/notify.yml). Sends market information only:
 // your holdings live in your browser and are never available here.
-import { readFile, writeFile } from 'node:fs/promises';
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { Resvg } from '@resvg/resvg-js';
 import { analyse, type Analyses } from '../src/analytics/analyse';
 import { analystTake } from '../src/analytics/analystTake';
@@ -16,6 +16,7 @@ import { getJson } from '../src/data/http';
 import { rewrite } from '../src/notify/gemini';
 import { detectFalls, shouldSend, tagsFor, type Sent } from '../src/notify/alerts';
 import { activeDrawings, bangkok, formatReport } from '../src/notify/report';
+import { alreadySent, dueSlot } from '../src/notify/schedule';
 import { patternSvg, type Drawing } from '../src/viz/patternSvg';
 
 
@@ -51,7 +52,27 @@ async function sendPicture(drawings: Drawing[]) {
   console.log('Sent: pattern picture');
 }
 
-async function report() {
+/** Recent messages on the private channel: the memory of what was already sent. */
+async function recent(): Promise<Sent[]> {
+  const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=12h`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.text()).split('\n').filter(Boolean).map((line) => JSON.parse(line) as Sent);
+}
+
+/** The scheduled report still waiting to be sent, if any. */
+async function pendingSlot(): Promise<string | null> {
+  const slot = dueSlot(Date.now());
+  if (!slot || !topic) return null;
+  try {
+    return alreadySent(slot, await recent()) ? null : slot;
+  } catch {
+    // Better to wait for the next run than to send the same report again and again.
+    console.log('Could not read earlier messages; trying the report next run.');
+    return null;
+  }
+}
+
+async function report(slot?: string) {
   const market = await loadMarket();
   const context = emptyContext();
   await loadContext((key, value) => {
@@ -86,7 +107,7 @@ async function report() {
     title,
     message,
     3,
-    ['bar_chart'],
+    slot ? ['bar_chart', slot] : ['bar_chart'],
     `${APP}#patterns`,
   );
   await sendPicture(activeDrawings(analyses, price));
@@ -114,8 +135,7 @@ async function check() {
   if (topic) {
     // Recent messages on the channel tell us what was already sent.
     try {
-      const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=12h`);
-      history = (await res.text()).split('\n').filter(Boolean).map((line) => JSON.parse(line) as Sent);
+      history = await recent();
     } catch {
       console.log('Could not read earlier alerts; sending anyway.');
     }
@@ -133,5 +153,24 @@ async function check() {
 const mode = process.argv[2];
 if (mode === 'report') await report();
 else if (mode === 'check') await check();
+// Used by the workflow: is a report waiting? Then it also downloads macro data first.
+else if (mode === 'due') {
+  const slot = await pendingSlot();
+  console.log(slot ? `Report due: ${slot}` : 'No report due.');
+  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `report=${slot ? 'yes' : 'no'}\n`);
+}
+// Every timed run: fall alerts first, then any report that has not gone out yet.
+else if (mode === 'auto') {
+  // A failed fall check must not also cost the report.
+  try {
+    await check();
+  } catch (e) {
+    console.log(`Fall check failed: ${e instanceof Error ? e.message : e}`);
+    process.exitCode = 1;
+  }
+  const slot = await pendingSlot();
+  if (slot) await report(slot);
+  else console.log('No report due.');
+}
 else if (mode === 'test') await send('BTC Intelligence test', `Notifications work. Sent ${bangkok(Date.now())}.`, 3, ['white_check_mark']);
-else throw new Error('use: report | check | test');
+else throw new Error('use: report | check | test | due | auto');

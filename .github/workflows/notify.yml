@@ -1,6 +1,7 @@
 name: Phone reports and alerts
 
 # GitHub's timer is best-effort: runs are often late and can occasionally be skipped.
+# So every timed run also sends any report that is due and not sent yet (src/notify/schedule.ts).
 on:
   schedule:
     # Reports: 07:50, 11:50, 14:50, 17:50, 19:50 Bangkok (UTC+7), early to absorb delay.
@@ -12,18 +13,23 @@ on:
       mode:
         description: What to send
         type: choice
-        options: [test, report, check]
+        options: [test, report, check, auto]
         default: test
 
 permissions:
   contents: read
+
+# One run at a time, so two cannot send the same report.
+concurrency:
+  group: notify
+  cancel-in-progress: false
 
 jobs:
   notify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '50 0,4,7,10,12 * * *' && 'report' || 'check') }}
+      MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'auto' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -32,7 +38,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:notify
-      - if: env.MODE == 'report'
+      - id: due
+        if: env.MODE == 'auto'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: node .notify/notify.js due
+      - if: env.MODE == 'report' || steps.due.outputs.report == 'yes'
+        continue-on-error: true
         run: npm run fetch:macro
       - name: Send
         env:
