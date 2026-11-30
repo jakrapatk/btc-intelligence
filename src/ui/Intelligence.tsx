@@ -6,6 +6,7 @@ import { liquidityProxy, returnCorrelation } from '../analytics/macro';
 import type { Market } from '../data/candles';
 import { num, pct, tone, useTime } from './format';
 import UsMarket from './UsMarket';
+import WhatsMoving from './WhatsMoving';
 import type { View } from './view';
 
 const UNAVAILABLE: Partial<Record<Category, string>> = {
@@ -69,6 +70,7 @@ export default function Intelligence({ analyses, view, context: c, market, now }
   const nextHalving = LAST_HALVING + 1458 * 86_400_000;
   return (
     <>
+    <WhatsMoving analyses={analyses} context={c} now={now} />
     <UsMarket now={now} />
     <div className="grid">
       {card('technical', <p className="small muted">Source: {market.venue} closed candles. See Chart for detail.</p>)}

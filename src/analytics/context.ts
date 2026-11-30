@@ -29,6 +29,8 @@ export interface Context {
   macro: Sourced<Record<string, Point[]>>;
   usdSpot: Sourced<number>;
   usdThb: Sourced<number>;
+  /** Ether daily closes, for comparison only; never scored. */
+  ethDaily: Sourced<Point[]>;
 }
 
 export const DAY_MS = 86_400_000;

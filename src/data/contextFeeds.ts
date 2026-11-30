@@ -96,6 +96,14 @@ export const FEEDS: Feeds = {
       return { data: +r.price, asOf: Date.parse(r.time) };
     },
   },
+  ethDaily: {
+    source: 'Binance spot ETH/USDT', unit: 'USDT', maxAgeMs: 2 * DAY_MS, ttlMs: HOUR,
+    fetch: async () => {
+      const rows = await getJson<[number, string, string, string, string, string, number][]>('https://data-api.binance.vision/api/v3/klines?symbol=ETHUSDT&interval=1d&limit=60');
+      // Closed days only, stamped at their close.
+      return series(rows.filter((r) => r[6] < Date.now()).map((r) => ({ t: r[6], v: +r[4] })));
+    },
+  },
   usdThb: {
     source: 'Frankfurter (ECB reference)', unit: 'THB per USD', maxAgeMs: 6 * DAY_MS, ttlMs: 6 * HOUR,
     fetch: async () => {

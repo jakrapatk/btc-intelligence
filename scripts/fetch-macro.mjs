@@ -2,7 +2,7 @@
 // writes public/data/macro.json. Runs in CI (and optionally on your machine).
 import { mkdir, writeFile } from 'node:fs/promises';
 
-const SERIES = ['WALCL', 'WTREGEN', 'RRPONTSYD', 'M2SL', 'DGS10', 'DFII10', 'CPIAUCSL', 'DTWEXBGS'];
+const SERIES = ['WALCL', 'WTREGEN', 'RRPONTSYD', 'M2SL', 'DGS10', 'DFII10', 'CPIAUCSL', 'DTWEXBGS', 'DCOILBRENTEU'];
 const start = new Date(Date.now() - 3 * 365 * 86_400_000).toISOString().slice(0, 10);
 const series = {};
 
