@@ -9,6 +9,7 @@ import { LONG_TERM, SHORT_TERM, TF_LABEL, type Timeframe } from '../analytics/ty
 import type { Horizon } from './HorizonSwitch';
 import type { Market } from '../data/candles';
 import { load, save } from '../data/storage';
+import ChartHelp from './ChartHelp';
 import ChartView, { type Overlays } from './ChartView';
 import { num, useTime } from './format';
 import PatternGallery from './PatternGallery';
@@ -79,6 +80,7 @@ export default function ChartPage({
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState('all');
   const [showEnded, setShowEnded] = useState(false);
+  const [help, setHelp] = useState(false);
 
   const chartTop = useRef<HTMLDivElement>(null);
   const analysis = analyses[tf];
@@ -144,7 +146,11 @@ export default function ChartPage({
             {OVERLAY_LABEL[k]}
           </button>
         ))}
+        <button className={help ? 'on' : ''} aria-expanded={help} aria-label="How to read the chart" onClick={() => setHelp(!help)}>
+          ?
+        </button>
       </div>
+      {help && <ChartHelp />}
       <section className="card wide" style={{ padding: 4 }}>
         {analysis && analysis.candles.length ? (
           <ChartView analysis={analysis} live={live} overlays={overlays} patterns={drawn} selected={selected} onSelect={setSelected} zones={stableZones} />
