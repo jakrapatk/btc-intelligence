@@ -5,11 +5,12 @@ import { CATEGORY_LABEL, type Category } from '../analytics/evidence';
 import { liquidityProxy, returnCorrelation } from '../analytics/macro';
 import type { Market } from '../data/candles';
 import { num, pct, tone, useTime } from './format';
+import UsMarket from './UsMarket';
 import type { View } from './view';
 
 const UNAVAILABLE: Partial<Record<Category, string>> = {
   onchain: 'SOPR and NUPL: unavailable (no verified free source).',
-  macro: 'Global M2, equities and VIX: unavailable (coverage or licensing).',
+  macro: 'Global M2 and VIX: unavailable (coverage or licensing). US equities are shown at the top but not scored.',
   derivatives: 'Liquidation heatmaps and options skew: unavailable.',
   institutional: 'ETF flows: unavailable (no permitted free source). This category adds nothing to the score.',
 };
@@ -67,6 +68,8 @@ export default function Intelligence({ analyses, view, context: c, market, now }
 
   const nextHalving = LAST_HALVING + 1458 * 86_400_000;
   return (
+    <>
+    <UsMarket now={now} />
     <div className="grid">
       {card('technical', <p className="small muted">Source: {market.venue} closed candles. See Chart for detail.</p>)}
       {card(
@@ -150,5 +153,6 @@ export default function Intelligence({ analyses, view, context: c, market, now }
         </>,
       )}
     </div>
+    </>
   );
 }

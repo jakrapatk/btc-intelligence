@@ -56,7 +56,7 @@ Not set up or tested here. On the free Spark plan (do not upgrade to Blaze): `np
 |---|---|
 | Overview | Conditional stance, market state, evidence score and coverage, reversal stages, zones, briefing, scenarios  Switch to **Short term** for a 15M/1H view (also changes the Chart screen). |
 | Chart | 15M/1H/4H/1D/1W/1M candles, indicators, divergences, pattern scanner, support and resistance |
-| Intel | Technical, macro, derivatives, on-chain, sentiment and cycle evidence with freshness |
+| Intel | US market watch (index quotes, headlines, economic calendar) and technical, macro, derivatives, on-chain, sentiment and cycle evidence with freshness |
 | Planner | THB/USD holdings, four buying strategies, stress tests |
 | Settings | Backtest, pattern history, data health, parameters, backup |
 
