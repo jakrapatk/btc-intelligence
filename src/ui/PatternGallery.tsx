@@ -3,11 +3,11 @@ import type { Analyses } from '../analytics/analyse';
 import { usd } from '../analytics/decision';
 import type { Pattern } from '../analytics/patterns';
 import { rankPatterns, TIER_LABEL, type Ranked } from '../analytics/priority';
-import { TF_LABEL } from '../analytics/types';
+import { TF_LABEL, type Timeframe } from '../analytics/types';
 import { PANEL_H, PANEL_W, patternSvg } from '../viz/patternSvg';
 import { useTime } from './format';
 
-const CHECK: Record<string, string> = { '1h': 'every hour', '4h': 'every 4 hours', '1d': 'once a day', '1w': 'once a week', '1M': 'once a month' };
+const CHECK: Record<string, string> = { '15m': 'every 15 minutes', '1h': 'every hour', '4h': 'every 4 hours', '1d': 'once a day', '1w': 'once a week', '1M': 'once a month' };
 
 function Watch({ r }: { r: Ranked }) {
   const time = useTime();
@@ -37,11 +37,14 @@ export default function PatternGallery({
   patterns,
   price,
   onPick,
+  order,
 }: {
   analyses: Analyses;
   patterns: Pattern[];
   price: number;
   onPick: (p: Pattern) => void;
+  /** Which timeframes to rank, most important first. */
+  order?: Timeframe[];
 }) {
   const ref = useRef<HTMLElement>(null);
   // A phone report links here with #patterns.
@@ -49,7 +52,7 @@ export default function PatternGallery({
     if (location.hash === '#patterns') ref.current?.scrollIntoView();
   }, []);
 
-  const ranked = new Map(rankPatterns(analyses, price).map((r) => [r.pattern.id, r]));
+  const ranked = new Map(rankPatterns(analyses, price, order).map((r) => [r.pattern.id, r]));
   const ordered = [...patterns].sort((a, b) => (ranked.get(a.id)?.rank ?? 999) - (ranked.get(b.id)?.rank ?? 999));
 
   return (

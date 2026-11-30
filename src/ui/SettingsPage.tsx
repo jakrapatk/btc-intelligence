@@ -28,7 +28,7 @@ export default function SettingsPage({ analyses, market, context, now, settings:
   const results = useMemo(
     () =>
       candles && candles.length > 100
-        ? STRATEGY_LIST.map((st) => backtest(candles, st, { fee: s.fee, slippage: s.slippage }, tf === '1d' ? 30 : tf === '4h' ? 42 : tf === '1h' ? 168 : 4))
+        ? STRATEGY_LIST.map((st) => backtest(candles, st, { fee: s.fee, slippage: s.slippage }, tf === '1d' ? 30 : tf === '4h' ? 42 : tf === '1h' ? 168 : tf === '15m' ? 672 : 4))
         : [],
     [candles, s.fee, s.slippage, tf],
   );

@@ -15,8 +15,8 @@ export interface DivergenceRow {
 }
 
 /** Recent divergences on every timeframe, with RSI and MACD hits of the same type merged. */
-export function divergenceSummary(a: Analyses): DivergenceRow[] {
-  return ORDER.flatMap((tf) => {
+export function divergenceSummary(a: Analyses, order: Timeframe[] = ORDER): DivergenceRow[] {
+  return order.flatMap((tf) => {
     const x = a[tf];
     if (!x) return [];
     const last = x.candles.length - 1;

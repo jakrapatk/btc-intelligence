@@ -32,9 +32,9 @@ export interface Ranked {
  * Order patterns by how urgently they deserve a look. This ranks closeness and freshness;
  * it says nothing about how likely a pattern is to succeed.
  */
-export function rankPatterns(a: Analyses, price: number): Ranked[] {
+export function rankPatterns(a: Analyses, price: number, order: Timeframe[] = TF_ORDER): Ranked[] {
   const list: Omit<Ranked, 'rank'>[] = [];
-  for (const tf of TF_ORDER) {
+  for (const tf of order) {
     const x = a[tf];
     if (!x?.candles.length) continue;
     const last = x.candles.length - 1;
@@ -87,6 +87,6 @@ export function rankPatterns(a: Analyses, price: number): Ranked[] {
     }
   }
   return list
-    .sort((p, q) => p.tier - q.tier || TF_ORDER.indexOf(p.pattern.tf) - TF_ORDER.indexOf(q.pattern.tf) || p.distanceAtr - q.distanceAtr)
+    .sort((p, q) => p.tier - q.tier || order.indexOf(p.pattern.tf) - order.indexOf(q.pattern.tf) || p.distanceAtr - q.distanceAtr)
     .map((r, i) => ({ ...r, rank: i + 1 }));
 }

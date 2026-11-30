@@ -21,7 +21,7 @@ export interface Analysis {
 }
 
 export function analyse(candles: Candle[], tf: Timeframe, cfg: PatternConfig = DEFAULT_PATTERN_CONFIG): Analysis {
-  const ind = computeIndicators(candles, tf === '1h' || tf === '4h');
+  const ind = computeIndicators(candles, tf === '15m' || tf === '1h' || tf === '4h');
   const last = candles.length - 1;
   const pivots = findPivots(candles, cfg.pivotK);
   const swings = zigzag(pivots, ind.atr, last, 1);

@@ -9,6 +9,8 @@ import { isStale, loadMarket, streamBinance, upsert, VENUE_LABEL, type Market } 
 import { emptyContext, loadContext } from './data/contextFeeds';
 import { load, save } from './data/storage';
 import ChartPage from './ui/ChartPage';
+import HorizonSwitch, { type Horizon } from './ui/HorizonSwitch';
+import ShortTerm from './ui/ShortTerm';
 import { BangkokContext, num, pct, tone } from './ui/format';
 import Intelligence from './ui/Intelligence';
 import Overview from './ui/Overview';
@@ -21,6 +23,8 @@ type Page = (typeof PAGES)[number];
 
 export default function App() {
   const [page, setPage] = useState<Page>(() => (location.hash === '#patterns' ? 'Chart' : 'Overview'));
+  // A phone report's #patterns link always means the long-term patterns.
+  const [horizon, setHorizon] = useState<Horizon>(() => (location.hash === '#patterns' || load<Horizon>('horizon', 'long') !== 'short' ? 'long' : 'short'));
   const [market, setMarket] = useState<Market | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);
@@ -172,12 +176,25 @@ export default function App() {
             Could not load market data: {error}. Check your connection. <button onClick={refresh}>Retry</button>
           </div>
         )}
+        {market && view && (page === 'Overview' || page === 'Chart') && (
+          <HorizonSwitch
+            value={horizon}
+            onChange={(h) => {
+              setHorizon(h);
+              save('horizon', h);
+            }}
+          />
+        )}
         {!market || !view ? (
           !error && <p className="muted">Loading live market data…</p>
         ) : page === 'Overview' ? (
-          <Overview analyses={analyses} view={view} price={price} />
+          horizon === 'short' ? (
+            <ShortTerm analyses={analyses} price={price} onChart={() => setPage('Chart')} />
+          ) : (
+            <Overview analyses={analyses} view={view} price={price} />
+          )
         ) : page === 'Chart' ? (
-          <ChartPage analyses={analyses} market={market} zones={view.zones} />
+          <ChartPage key={horizon} horizon={horizon} analyses={analyses} market={market} zones={view.zones} />
         ) : page === 'Intel' ? (
           <Intelligence analyses={analyses} view={view} context={context} market={market} now={now} />
         ) : page === 'Planner' ? (

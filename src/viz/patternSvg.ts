@@ -129,7 +129,11 @@ function panel(c: Candle[], p: Pattern, badge?: string): string {
   text(axis, upY + 5, usd(at(p.upper, lineEnd)), HOT, 16, 'start', 700);
   text(axis, downY + 5, usd(at(p.lower, lineEnd)), HOT, 16, 'start', 700);
 
-  const date = (t: number) => new Date(t).toISOString().slice(0, 10);
+  // Short timeframes span hours, so they need the time of day (Bangkok) as well.
+  const date = (t: number) =>
+    p.tf === '15m' || p.tf === '1h'
+      ? `${new Date(t + 7 * 3_600_000).toISOString().slice(5, 16).replace('T', ' ')} BKK`
+      : new Date(t).toISOString().slice(0, 10);
   text(14, 430, `${date(view[0].t)}`, MUTED, 14);
   text(PANEL_W - right, 430, `${date(view[view.length - 1].t)}`, MUTED, 14, 'end');
   const range = (r: [number, number]) => `${usd(r[0])}–${usd(r[1])}`;

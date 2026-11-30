@@ -1,10 +1,12 @@
 import type { Candle, Timeframe } from './types';
 
 const HOUR = 3_600_000;
+const QUARTER = HOUR / 4;
 const DAY = 24 * HOUR;
 
 /** UTC start of the bucket containing `t`. Weeks start Monday, months on the 1st. */
 export function bucketStart(t: number, tf: Timeframe): number {
+  if (tf === '15m') return Math.floor(t / QUARTER) * QUARTER;
   if (tf === '1h') return Math.floor(t / HOUR) * HOUR;
   if (tf === '4h') return Math.floor(t / (4 * HOUR)) * 4 * HOUR;
   const day = Math.floor(t / DAY) * DAY;
@@ -15,6 +17,7 @@ export function bucketStart(t: number, tf: Timeframe): number {
 }
 
 export function closeTime(openTime: number, tf: Timeframe): number {
+  if (tf === '15m') return openTime + QUARTER;
   if (tf === '1h') return openTime + HOUR;
   if (tf === '4h') return openTime + 4 * HOUR;
   if (tf === '1d') return openTime + DAY;

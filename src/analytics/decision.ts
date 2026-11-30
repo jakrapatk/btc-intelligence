@@ -5,7 +5,7 @@ import { lastValue } from './indicators';
 import type { findZones } from './levels';
 import { isActive } from './patterns';
 import type { Reversal } from './reversal';
-import { TF_LABEL, TIMEFRAMES } from './types';
+import { TF_LABEL, LONG_TERM } from './types';
 
 export const usd = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`;
 
@@ -139,7 +139,7 @@ export interface Snapshot {
 
 export function snapshot(a: Analyses, rev: Reversal | null, st: Stance, price: number, now: number): Snapshot {
   const patterns: Record<string, string> = {};
-  for (const tf of TIMEFRAMES) for (const p of a[tf]?.patterns ?? []) patterns[p.id] = p.status;
+  for (const tf of LONG_TERM) for (const p of a[tf]?.patterns ?? []) patterns[p.id] = p.status;
   return { at: now, price, stage: rev?.stage ?? null, stance: st.name, trend: a['1d']?.trend ?? 'n/a', patterns };
 }
 
@@ -186,7 +186,7 @@ export function briefing(input: {
     { title: 'Bearish evidence', items: signals.filter((s) => s.value < 0).map(line) },
     {
       title: 'Patterns by timeframe',
-      items: TIMEFRAMES.map((tf) => {
+      items: LONG_TERM.map((tf) => {
         const live = a[tf]?.patterns.filter(isActive) ?? [];
         return `${TF_LABEL[tf]}: ${live.length ? live.map((p) => `${p.name} (${p.status})`).join(', ') : a[tf] ? 'no active pattern' : 'no data'}`;
       }),

@@ -62,7 +62,7 @@ export default function ChartView({ analysis, live, overlays, patterns, selected
       layout: { background: { color: '#161b22' }, textColor: '#8b949e', attributionLogo: true },
       grid: { vertLines: { color: '#21262d' }, horzLines: { color: '#21262d' } },
       crosshair: { mode: CrosshairMode.Normal },
-      timeScale: { timeVisible: tf === '1h' || tf === '4h', borderColor: '#2d333b' },
+      timeScale: { timeVisible: tf === '15m' || tf === '1h' || tf === '4h', borderColor: '#2d333b' },
       rightPriceScale: { borderColor: '#2d333b' },
     });
 

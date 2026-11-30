@@ -1,11 +1,11 @@
 import type { AnalystTake } from '../analytics/analystTake';
 import { useTime } from './format';
 
-export default function AnalystTakeCard({ take }: { take: AnalystTake }) {
+export default function AnalystTakeCard({ take, title = 'Analyst take', next = '4H' }: { take: AnalystTake; title?: string; next?: string }) {
   const time = useTime();
   return (
     <section className="card wide">
-      <h2>Analyst take</h2>
+      <h2>{title}</h2>
       <p>
         <strong>{take.verdict}</strong>
       </p>
@@ -20,7 +20,7 @@ export default function AnalystTakeCard({ take }: { take: AnalystTake }) {
         </div>
       ))}
       <p className="small muted">
-        {take.nextCheck ? `Next 4H close: ${time(take.nextCheck)}. ` : ''}Written by fixed, untested rules. Not financial advice.
+        {take.nextCheck ? `Next ${next} close: ${time(take.nextCheck)}. ` : ''}Written by fixed, untested rules. Not financial advice.
       </p>
     </section>
   );

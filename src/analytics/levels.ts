@@ -18,7 +18,7 @@ interface Point {
   touch: boolean;
 }
 
-const TF_WEIGHT: Record<Timeframe, number> = { '1h': 0.3, '4h': 0.6, '1d': 1, '1w': 1.6, '1M': 2 };
+const TF_WEIGHT: Record<Timeframe, number> = { '15m': 0.2, '1h': 0.3, '4h': 0.6, '1d': 1, '1w': 1.6, '1M': 2 };
 
 /** Heaviest price buckets by traded volume (a coarse volume profile). */
 export function volumeNodes(c: Candle[], bins = 40, top = 3): number[] {

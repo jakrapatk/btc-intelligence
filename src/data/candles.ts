@@ -28,6 +28,8 @@ export const parseBinance = (rows: Kline[]): Candle[] =>
 export const parseCoinbase = (rows: number[][]): Candle[] =>
   dedupe(rows.map((r) => ({ t: r[0] * 1000, l: r[1], h: r[2], o: r[3], c: r[4], v: r[5] })));
 
+const emptyCandles = () => Object.fromEntries(TIMEFRAMES.map((tf) => [tf, []])) as unknown as CandleSet;
+
 async function binance(): Promise<CandleSet> {
   const lists = await Promise.all(
     TIMEFRAMES.map((tf) =>
@@ -55,13 +57,14 @@ async function coinbasePages(granularity: number, pages: number): Promise<Candle
 }
 
 async function coinbase(): Promise<CandleSet> {
+  const quarters = await coinbasePages(900, 4);
   const hours = await coinbasePages(3600, 4);
   const days = await coinbasePages(86_400, 11);
-  return { '1h': hours, '4h': aggregate(hours, '4h'), '1d': days, '1w': aggregate(days, '1w'), '1M': aggregate(days, '1M') };
+  return { '15m': quarters, '1h': hours, '4h': aggregate(hours, '4h'), '1d': days, '1w': aggregate(days, '1w'), '1M': aggregate(days, '1M') };
 }
 
 /**
- * All five timeframes always come from one venue; venues are never spliced.
+ * All timeframes always come from one venue; venues are never spliced.
  * Falls back to the last good download, clearly marked.
  */
 export async function loadMarket(): Promise<Market> {
@@ -79,7 +82,8 @@ export async function loadMarket(): Promise<Market> {
     }
   }
   const cached = load<Market | null>('market', null);
-  if (cached) return { ...cached, fromCache: true, errors };
+  // A copy saved by an older version of the app may lack a timeframe.
+  if (cached) return { ...cached, candles: { ...emptyCandles(), ...cached.candles }, fromCache: true, errors };
   throw new Error(errors.join('; '));
 }
 

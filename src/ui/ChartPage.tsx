@@ -5,7 +5,8 @@ import { usd } from '../analytics/decision';
 import { lastValue } from '../analytics/indicators';
 import type { findZones } from '../analytics/levels';
 import { isActive, type Pattern } from '../analytics/patterns';
-import { TF_LABEL, TIMEFRAMES, type Timeframe } from '../analytics/types';
+import { LONG_TERM, SHORT_TERM, TF_LABEL, type Timeframe } from '../analytics/types';
+import type { Horizon } from './HorizonSwitch';
 import type { Market } from '../data/candles';
 import { load, save } from '../data/storage';
 import ChartView, { type Overlays } from './ChartView';
@@ -55,9 +56,23 @@ function Details({ p, firstSeen }: { p: Pattern; firstSeen: number | undefined }
   );
 }
 
-export default function ChartPage({ analyses, market, zones }: { analyses: Analyses; market: Market; zones: ReturnType<typeof findZones> }) {
+export default function ChartPage({
+  analyses,
+  market,
+  zones,
+  horizon,
+}: {
+  analyses: Analyses;
+  market: Market;
+  zones: ReturnType<typeof findZones>;
+  horizon: Horizon;
+}) {
   const time = useTime();
-  const [tf, setTf] = useState<Timeframe>(() => load('tf', '1d'));
+  const short = horizon === 'short';
+  const frames = short ? SHORT_TERM : LONG_TERM;
+  // Each view remembers its own timeframe.
+  const tfKey = short ? 'tfShort' : 'tf';
+  const [tf, setTf] = useState<Timeframe>(() => load(tfKey, short ? '15m' : '1d'));
   const [overlays, setOverlays] = useState<Overlays>(() =>
     load('overlays', { ema: true, sma200: true, bb: false, vwap: false, zones: true, patterns: true, divergences: true }),
   );
@@ -67,7 +82,7 @@ export default function ChartPage({ analyses, market, zones }: { analyses: Analy
 
   const chartTop = useRef<HTMLDivElement>(null);
   const analysis = analyses[tf];
-  const all = useMemo(() => TIMEFRAMES.flatMap((t) => analyses[t]?.patterns ?? []), [analyses]);
+  const all = useMemo(() => frames.flatMap((t) => analyses[t]?.patterns ?? []), [analyses, frames]);
   const names = [...new Set(all.map((p) => p.name))].sort();
   const rows = all.filter((p) => (filter === 'all' || p.name === filter) && (showEnded || isActive(p)));
   // Draw live patterns plus whatever is selected, so the chart stays readable.
@@ -92,7 +107,7 @@ export default function ChartPage({ analyses, market, zones }: { analyses: Analy
   const chosen = all.find((p) => p.id === selected);
   const pick = (p: Pattern) => {
     setTf(p.tf);
-    save('tf', p.tf);
+    save(tfKey, p.tf);
     setSelected(p.id);
     // On a phone the chart is off screen when a row or picture is tapped.
     chartTop.current?.scrollIntoView({ behavior: 'smooth' });
@@ -101,13 +116,13 @@ export default function ChartPage({ analyses, market, zones }: { analyses: Analy
   return (
     <>
       <div className="chips" ref={chartTop} style={{ scrollMarginTop: 90 }}>
-        {TIMEFRAMES.map((t) => (
+        {frames.map((t) => (
           <button
             key={t}
             className={t === tf ? 'on' : ''}
             onClick={() => {
               setTf(t);
-              save('tf', t);
+              save(tfKey, t);
               setSelected(null);
             }}
           >
@@ -143,10 +158,10 @@ export default function ChartPage({ analyses, market, zones }: { analyses: Analy
       </p>
       {chosen && <Details p={chosen} firstSeen={firstSeen[chosen.id]} />}
 
-      <PatternGallery analyses={analyses} patterns={rows} price={market.candles['1h'][market.candles['1h'].length - 1].c} onPick={pick} />
+      <PatternGallery analyses={analyses} patterns={rows} price={market.candles['1h'][market.candles['1h'].length - 1].c} onPick={pick} order={short ? ['1h', '15m'] : undefined} />
 
       <section className="card wide">
-        <h2>Pattern scanner (all timeframes)</h2>
+        <h2>Pattern scanner ({frames.map((t) => TF_LABEL[t]).join(', ')})</h2>
         <div className="chips">
           <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Pattern filter">
             <option value="all">All patterns</option>
@@ -193,7 +208,7 @@ export default function ChartPage({ analyses, market, zones }: { analyses: Analy
               </tr>
             </thead>
             <tbody>
-              {TIMEFRAMES.map((t) => {
+              {frames.map((t) => {
                 const a = analyses[t];
                 if (!a) return null;
                 const macd = [

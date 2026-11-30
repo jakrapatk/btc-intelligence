@@ -8,10 +8,10 @@ const MEANING = {
   'hidden-bearish': 'Price made a lower high while momentum rose: hint a downtrend may continue',
 };
 
-export default function Divergences({ rows }: { rows: DivergenceRow[] }) {
+export default function Divergences({ rows, scope = 'all timeframes' }: { rows: DivergenceRow[]; scope?: string }) {
   return (
     <section className="card">
-      <h2>Divergences (all timeframes)</h2>
+      <h2>Divergences ({scope})</h2>
       {rows.length ? (
         rows.map((r) => (
           <div className="row small" key={`${r.tf}${r.kind}${r.bias}`} style={{ display: 'block' }}>
@@ -24,7 +24,7 @@ export default function Divergences({ rows }: { rows: DivergenceRow[] }) {
           </div>
         ))
       ) : (
-        <p className="muted">None detected in the last 15 closed candles of any timeframe.</p>
+        <p className="muted">None detected in the last 15 closed candles of these timeframes.</p>
       )}
       <p className="small muted">An early hint, not a buy or sell signal. See the lines on the Chart screen.</p>
     </section>
